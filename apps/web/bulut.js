@@ -965,7 +965,16 @@
           });
         }).then(function () {
           /* İlk giriş: Canlı moddaki tüm arılıklar otomatik bağlanır ve her şey yüklenir (idempotent: sabit anahtar + upsert). */
-          if (st.initialDone || opts.noAuto) return;
+          if (st.initialDone || opts.noAuto) {
+            /* #157: ilk yüklemeden SONRA eklenen arılıklar da bağlanır (önceden hiç buluta gitmiyordu).
+               Kullanıcının Hesap'tan bilerek yüklemediği arılıklar (haric) bağlı kalmaz. */
+            if (!st.initialDone) return;
+            var yeniAps = raw('apiaries', []); if (!Array.isArray(yeniAps)) yeniAps = [];
+            var haric = st.haric || {};
+            yeniAps.forEach(function (a) { if (a && a.id != null && !a.demo && !st.links[String(a.id)] && !haric[String(a.id)]) st.links[String(a.id)] = uuid(); });
+            entries = collect(st);
+            return collectPhotos(st, entries, F).then(function () { detect(st, entries); saveState(st); });
+          }
           var aps = raw('apiaries', []); if (!Array.isArray(aps)) aps = [];
           aps.forEach(function (a) { if (a && a.id != null && !st.links[String(a.id)]) st.links[String(a.id)] = uuid(); });
           st.initialDone = true; st.autoInitAt = new Date().toISOString(); firstUpload = true;
@@ -1010,6 +1019,11 @@
       (localIds || []).forEach(function (id) { chosen[String(id)] = 1; if (!st.links[String(id)]) st.links[String(id)] = uuid(); });
       /* buluttan eşleşen ama yükleme için seçilmeyen arılıklarda yerel kayıtlar yalnız bu cihazda kalır */
       st.baseline = Object.keys(st.links).filter(function (l) { return !chosen[l]; }).map(function (l) { return st.links[l]; });
+      /* #157: seçilmeyen arılıklar sonradan otomatik bağlanmasın */
+      var haric = st.haric || {}; (st.haric = haric);
+      var tumAps = raw('apiaries', []); if (!Array.isArray(tumAps)) tumAps = [];
+      tumAps.forEach(function (a) { if (a && a.id != null && !chosen[String(a.id)]) haric[String(a.id)] = 1; });
+      Object.keys(chosen).forEach(function (l) { delete haric[l]; });
       st.initialDone = true;
       saveState(st);
       return sync({ force: true });
