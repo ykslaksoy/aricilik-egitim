@@ -160,9 +160,19 @@
       el.style.cssText = 'position:fixed;top:calc(6px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:99998;background:#495057;color:#fff;font:700 11.5px/1.2 system-ui,sans-serif;padding:4px 10px;border-radius:999px;box-shadow:0 2px 8px rgba(0,0,0,.2);pointer-events:none;white-space:nowrap;max-width:calc(100vw - 24px);overflow:hidden;text-overflow:ellipsis;';
       doc.body.appendChild(el);
     }
-    var w = lastWeatherAt();
-    el.textContent = '⚡ Çevrimdışı' + (w ? ' · son güncelleme ' + w : '');
+    var w = lastWeatherAt(), bek = bekleyenSayisi();
+    el.textContent = '⚡ Çevrimdışı' + (w ? ' · son güncelleme ' + w : '') + (bek ? ' · ' + bek + ' kayıt gönderilecek' : '');
   }
+  /* #157: çevrimdışı yazılan ve buluta gönderilmeyi bekleyen değişiklik sayısı (bulut.js giden kutusu). */
+  function bekleyenSayisi() {
+    try {
+      var B = global.SuperAriBulut;
+      if (B && B.localStatus) return Number(B.localStatus().pending) || 0;
+      var st = JSON.parse(global.localStorage.getItem('superari.bulut.state.v1') || 'null');
+      return st && st.queue ? Object.keys(st.queue).length : 0;
+    } catch (e) { return 0; }
+  }
+  global.addEventListener('superari-cloud-status', function () { if (global.navigator.onLine === false) paintOffline(); });
   global.addEventListener('offline', function () { paintOffline(); toast('Çevrimdışı · kayıtlar bu cihaza yazılır, internet gelince buluta gönderilir'); });
   global.addEventListener('online', function () { paintOffline(); toast('Tekrar çevrimiçi'); });
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', paintOffline); else paintOffline();
