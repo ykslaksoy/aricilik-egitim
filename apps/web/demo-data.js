@@ -2514,7 +2514,14 @@
   FEED_TYPES.forEach(function (f) { FEED_LABEL[f.key] = f.label; FEED_UNIT[f.key] = f.unit; });
   /* Kışlık stok önerisi için yaklaşık şeker/bal eşdeğeri (kg / birim). */
   var FEED_STORE_FACTOR = { surup11: 0.5, surup21: 0.8, kek: 1, polen: 0, balli: 1 };
-  var WINTER_MIN_KG = 15;
+  /* #129: Kışlık hazırlık eşiği tek kaynaktan — Tartı «Kış stoğu» ile aynı: ogul_skor_ayar.data.balHedef.kisStokKg,
+     yoksa 20 kg (NBU Fact Sheet 19, kaynaklı). Eski kaynaksız 15 kg kaldırıldı. */
+  var WINTER_MIN_KG_DEF = 20;
+  function winterMinKg() {
+    try { var b = (typeof OGUL_SKOR !== 'undefined' && OGUL_SKOR && OGUL_SKOR.balHedef) || null; var n = b ? Number(b.kisStokKg) : NaN;
+      if (b && b.kisStokKg !== '' && b.kisStokKg != null && isFinite(n) && n >= 0 && n <= 200) return n; } catch (e) {}
+    return WINTER_MIN_KG_DEF;
+  }
   var WINTER_STATUS_LABEL = { hazir: 'Hazır', eksik: 'Eksik var', birlestir: 'Birleştirilmeli' };
   var REC_KINDS = ['strength', 'brood', 'disease', 'feed', 'winter', 'harvest'];
   var DOSE_UNIT_LABEL = { serit: 'şerit', ml: 'ml', g: 'g' };
@@ -3429,7 +3436,7 @@
       if ((d.treatment || d.withdrawalDays) && d.date >= addDays(todayLocal(), -150)) vr = d;
     });
     var storesKg = w && w.storesKg != null ? w.storesKg : (autumn.length ? suggested : null);
-    var storesOk = storesKg != null && storesKg >= WINTER_MIN_KG;
+    var storesOk = storesKg != null && storesKg >= winterMinKg();
     var weakAuto = isWeakClass(st.strengthClass);
     var out = { season: season, rec: w, suggestedKg: suggested, autumnFeeds: autumn.length, storesKg: storesKg, storesOk: storesOk,
       varroaAuto: vr, weakAuto: weakAuto, status: null, statusKey: null, missing: [] };
@@ -5408,7 +5415,7 @@
         tasksOut.push({ id: 'kr-kis-eksik-' + h.id, title: 'Kışlık hazırlık eksik — ' + nm + ': ' + ws.missing.join(', '), hiveId: h.id, priority: 3, auto: true, createdAt: nowIso });
       }
       if (ws.storesKg != null && !ws.storesOk) {
-        alertsOut.push({ id: 'kra-kisstok-' + h.id, title: 'Kışlık stok yetersiz — ' + nm + ': ' + String(ws.storesKg).replace('.', ',') + ' kg (en az ' + WINTER_MIN_KG + ' kg)', type: 'besleme', hiveId: h.id, severity: 'medium', auto: true });
+        alertsOut.push({ id: 'kra-kisstok-' + h.id, title: 'Kışlık stok yetersiz — ' + nm + ': ' + String(ws.storesKg).replace('.', ',') + ' kg (en az ' + winterMinKg() + ' kg)', type: 'besleme', hiveId: h.id, severity: 'medium', auto: true });
       }
       if (st.withdrawalUntil) {
         var w = /^(\d{4})-(\d{2})-(\d{2})$/.exec(st.withdrawalUntil);
@@ -5560,7 +5567,7 @@
     todayLocal: todayLocal,
     FEED_LABEL: FEED_LABEL,
     FEED_UNIT: FEED_UNIT,
-    WINTER_MIN_KG: WINTER_MIN_KG,
+    get WINTER_MIN_KG() { return winterMinKg(); },
     WINTER_STATUS_LABEL: WINTER_STATUS_LABEL,
     currentSeason: currentSeason,
     winterStatus: function (id, all) { seedAll(); return winterStatus(id, all); },
