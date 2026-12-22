@@ -369,7 +369,7 @@
         var meOwner = !!(me && me.role === 'owner');
         var link = location.origin + '/hesap.html';
         el.querySelector('.hb-mems').innerHTML = t.members.map(function (m) {
-          var rl = m.role === 'uye' ? 'yardimci' : m.role;
+          var rl = (m.role === 'uye' || m.role === 'arici' || m.role === 'yardimci') ? 'yardimci' : ((m.role === 'bakici' || m.role === 'izleyici') ? 'izleyici' : m.role); /* #152 */
           var ctl = '<span></span>';
           if (meOwner && m.role !== 'owner') {
             ctl = '<span class="hb-row" style="gap:.3rem;"><select class="hb-small" data-setrole="' + esc(m.user_id) + '" aria-label="Rol">' +
@@ -395,7 +395,7 @@
         if (!meOwner) {
           var mr = me ? (me.role === 'uye' ? 'yardimci' : me.role) : '';
           el.querySelector('[data-tmsg]').textContent = 'Bu arılıkta ' + (R[mr] || 'üye') + ' rolündesiniz; davetleri arılık sahibi yönetir.' +
-            (mr === 'izleyici' ? ' İzleyici olarak kayıtları yalnız görürsünüz; bu cihazda yaptığınız değişiklikler buluta gönderilmez.' : '');
+            ((mr === 'izleyici' || mr === 'bakici') ? ' Bakıcı (İzleyici) olarak kayıtları yalnız görürsünüz; bu cihazda yaptığınız değişiklikler buluta gönderilmez.' : '');
         }
       }).catch(function (e) { el.querySelector('.hb-mems').textContent = 'Ekip bilgisi alınamadı: ' + errText(e); });
     }
