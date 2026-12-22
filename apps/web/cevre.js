@@ -38,7 +38,7 @@
   function balOrmanlari() { return rj(BO_KEY, []); }
   /* k166: üst sınır yok — 1000'lik sayfalarla tablo ne içeriyorsa hepsi */
   function cekBO() { var B = global.SuperAriBulut; if (!B || !B.client) return Promise.resolve(true); var tum = [], SY = 1000;
-    return B.client().then(function (c) { function sayfa(i) { return c.from('bal_ormanlari').select('id,ad,il,ilce,lat,lon,kovan_kapasitesi,su_kaynagi_mesafe_metre,toplama_alani_guvenli').order('id').range(i, i + SY - 1).then(function (r) {
+    return B.client().then(function (c) { function sayfa(i) { return c.from('bal_ormanlari').select('id,ad,il,ilce,koy,lat,lon,kovan_kapasitesi,su_kaynagi_mesafe_metre,toplama_alani_guvenli').order('id').range(i, i + SY - 1).then(function (r) {
       if (!r || r.error || !r.data) return false; tum = tum.concat(r.data); if (r.data.length === SY) return sayfa(i + SY); wj(BO_KEY, tum); return true; }); } return sayfa(0); }); }
   /* k166: kayıtlı sonucu oku; hata/zaman aşımında 'Veri yok' kalır, arka planda üstel bekleme (5 sn → 10 → 20 … en çok 10 dk) ile yeniden dene. Uygulama beklemez. */
   function zamanli(p, ms) { return Promise.race([p, new Promise(function (_, rej) { global.setTimeout(function () { rej(new Error('zaman aşımı')); }, ms); })]); }
