@@ -94,12 +94,59 @@
     if (!dis.length) return { durum: 'veri_yok', metin: 'Veri yok' };
     /* EK9: resmi bal ormanı (bal_ormanlari) — su ve alan uygun olanlar öne; doluluk bilinmez, "boş/uygun" denmez */
     var BO = (global.SuperAriCevre && global.SuperAriCevre.balOrmanlari) ? global.SuperAriCevre.balOrmanlari() : [];
-    var adayBO = filtreRota(dis.map(function (o) { var b = BO.filter(function (z) { return n(z.il) === n(o.x.il) && n(z.ilce) === n(o.x.ilce); })[0];
-      return { il: o.x.il, ilce: o.x.ilce, bo: b || null, guven: b ? 0.8 : 0.6, su_m: b ? b.su_kaynagi_mesafe_metre : null, alan: b ? b.toplama_alani_guvenli : null }; }));
+    var adayBO = filtreRota(dis.map(function (o) { var b = balOrmaniEsle(o.x, BO);
+      return { il: o.x.il, ilce: o.x.ilce, bo: b || null, mesafeKm: b && b._mesafeKm != null ? b._mesafeKm : null, guven: b ? 0.8 : 0.6, su_m: b ? b.su_kaynagi_mesafe_metre : null, alan: b ? b.toplama_alani_guvenli : null }; }));
     if (!adayBO.length) return { durum: 'veri_yok', metin: 'Veri yok' };
-    var hd = adayBO[0], ad = hd.bo ? hd.ilce + ' – ' + hd.bo.ad + (hd.bo.kovan_kapasitesi ? ', kapasite ' + hd.bo.kovan_kapasitesi + ' kovan' : '') : hd.ilce + ' (' + hd.il + ')';
-    return { durum: 'harici', hedef: { il: hd.il, ilce: hd.ilce, balOrmani: hd.bo ? hd.bo.ad : null }, puan: null, puanMetin: 'Henüz kayıt yok', guven: hd.guven, notlar: hd.notlar,
+    var hd = adayBO[0], ad = hd.bo ? balOrmaniYer(hd) + ' – ' + hd.bo.ad + (hd.bo.kovan_kapasitesi ? ', kapasite ' + hd.bo.kovan_kapasitesi + ' kovan' : '') : hd.ilce + ' (' + hd.il + ')';
+    return { durum: 'harici', hedef: { il: hd.il, ilce: hd.ilce, balOrmani: hd.bo ? hd.bo.ad : null, balOrmaniKonum: hd.bo ? { lat: hd.bo.lat, lon: hd.bo.lon, ilce: hd.bo.ilce || null, koy: hd.bo.koy || null, mesafeKm: hd.mesafeKm == null ? null : hd.mesafeKm } : null }, puan: null, puanMetin: 'Henüz kayıt yok', guven: hd.guven, notlar: hd.notlar,
       metin: ap.name + ': artış durdu. Kayıtlı arılıklarında uygun yer yok; ' + ad + ' şu an çiçeklenme döneminde. Yeri kontrol et, taşınmayı planla.' + (hd.notlar && hd.notlar.length ? ' ' + hd.notlar.filter(function (t) { return !/Veri yok/.test(t); }).join('. ') : '') };
+  }
+
+
+  /* Bal ormanları koordinat eşleştirme: aday ilçenin konumu = o ilçedeki bal ormanlarının koordinatlarından hesaplanan merkez (bbox ortası).
+     Aday doğrudan lat/lon taşıyorsa o kullanılır. Orman, aday merkezine en yakın olan ve yarıçap içindeki koordinatlı kayıttır.
+     Yarıçap: ilçedeki ormanların merkeze en uzak mesafesi + pay; ilçede koordinatlı orman yoksa il genelindeki yayılım kullanılır.
+     Koordinatı olmayan ormanlar için eski il/ilçe adı eşleşmesi yedek olarak kalır. */
+  function km(aLat, aLon, bLat, bLon) {
+    var R = 6371, t = Math.PI / 180, dLat = (bLat - aLat) * t, dLon = (bLon - aLon) * t;
+    var h = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(aLat * t) * Math.cos(bLat * t) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
+  }
+  function koordinatli(z) { return z && z.lat != null && z.lon != null && isFinite(z.lat) && isFinite(z.lon); }
+  function merkezIlce(ilce) { return n(ilce) === 'merkez'; }
+  function ilceUyar(zIlce, adayIl, adayIlce) {
+    if (!zIlce) return false;
+    if (n(zIlce) === n(adayIlce)) return true;
+    /* çiçek takvimi «Merkez» yazar; koordinattan gelen ilçe adı «<İl> Merkez» olabilir */
+    return merkezIlce(adayIlce) && (n(zIlce) === n(adayIl) + ' merkez' || n(zIlce) === n(adayIl) + ' merkezi');
+  }
+  function merkez(L) {
+    var la = L.map(function (z) { return +z.lat; }), lo = L.map(function (z) { return +z.lon; });
+    return { lat: (Math.min.apply(null, la) + Math.max.apply(null, la)) / 2, lon: (Math.min.apply(null, lo) + Math.max.apply(null, lo)) / 2 };
+  }
+  function yayilim(m, L) { return L.reduce(function (mx, z) { return Math.max(mx, km(m.lat, m.lon, +z.lat, +z.lon)); }, 0); }
+  var PAY_KM = 5;
+  function balOrmaniEsle(aday, BO) {
+    if (!aday || !BO || !BO.length) return null;
+    var ilK = BO.filter(function (z) { return koordinatli(z) && n(z.il) === n(aday.il); });
+    var hedef = null, yaricap = null;
+    if (koordinatli(aday)) { hedef = { lat: +aday.lat, lon: +aday.lon }; }
+    var ilcede = ilK.filter(function (z) { return ilceUyar(z.ilce, aday.il, aday.ilce); });
+    if (!hedef && ilcede.length) { hedef = merkez(ilcede); yaricap = yayilim(hedef, ilcede) + PAY_KM; }
+    if (hedef) {
+      if (yaricap == null) { var ref = ilcede.length ? ilcede : ilK; yaricap = ref.length ? yayilim(merkez(ref), ref) + PAY_KM : PAY_KM; }
+      var en = null, enD = Infinity;
+      /* ilçe biliniyorsa yalnız o ilçedeki (koordinattan çözülmüş) ormanlar; aday koordinatı verilmişse il genelinde en yakın */
+      (koordinatli(aday) ? ilK : ilcede).forEach(function (z) { var d = km(hedef.lat, hedef.lon, +z.lat, +z.lon); if (d <= yaricap && (d < enD - 1e-9 || (Math.abs(d - enD) <= 1e-9 && en && (z.kovan_kapasitesi || 0) > (en.kovan_kapasitesi || 0)))) { en = z; enD = d; } });
+      if (en) { var k = Object.assign({}, en); k._mesafeKm = Math.round(enD * 10) / 10; return k; }
+    }
+    /* yedek: koordinatsız kayıtlar için il/ilçe adı */
+    var eski = BO.filter(function (z) { return !koordinatli(z) && n(z.il) === n(aday.il) && n(z.ilce) === n(aday.ilce); })[0];
+    return eski || null;
+  }
+  function balOrmaniYer(hd) {
+    var b = hd.bo || {}, parca = [b.ilce || hd.ilce, b.koy].filter(function (x) { return x && String(x).trim(); });
+    return parca.join(' / ');
   }
 
   /* ---- k161 EK9: su riski + toplama alanı + rota filtresi (saf fonksiyonlar) ---- */
@@ -161,5 +208,5 @@
     var K = global.SuperAriKritik; if (K) { if (uy) K.ac({ kod: uy.kod, anahtar: apId, apiaryId: apId, aksiyon: uy.aksiyon, onay: uy.onay, nedenler: uy.nedenler }); else if (kapanan.length && !Object.keys(yeniAcik).length) K.iyilesti('ALARM_ARILIK_KOSUL_01', apId); }
     return { durum: 'tamam', acik: Object.keys(yeniAcik), uyari: uy, kapanan: kapanan };
   }
-  global.SuperAriRota = { rakim: rakim, rakimHazir: rakimHazir, esikOgren: esikOgren, rotaPuan: rotaPuan, artisBitti: artisBitti, yonlendir: yonlendir, _kayan: kayan, suRiski: suRiski, toplamaAlaniGuvenli: toplamaAlaniGuvenli, filtreRota: filtreRota, kosulDegerlendir: kosulDegerlendir, sezonAcik: sezonAcik };
+  global.SuperAriRota = { rakim: rakim, rakimHazir: rakimHazir, esikOgren: esikOgren, rotaPuan: rotaPuan, artisBitti: artisBitti, yonlendir: yonlendir, _kayan: kayan, suRiski: suRiski, toplamaAlaniGuvenli: toplamaAlaniGuvenli, filtreRota: filtreRota, balOrmaniEsle: balOrmaniEsle, kosulDegerlendir: kosulDegerlendir, sezonAcik: sezonAcik };
 })(typeof window !== 'undefined' ? window : globalThis);
