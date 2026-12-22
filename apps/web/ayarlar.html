@@ -55,6 +55,7 @@
   .rozet { font-size:.75rem; font-weight:800; padding:2px 8px; border-radius:99px; background:#f1e6c9; }
   .kapat { position:fixed; top:calc(env(safe-area-inset-top, 0px) + 10px); right:10px; z-index:50; width:44px; height:44px; border-radius:50%; border:1.5px solid #e1d3b5; background:#fff; color:#5c4a2a; font-size:20px; font-weight:800; line-height:1; display:grid; place-items:center; cursor:pointer; box-shadow:0 1px 3px rgba(60,40,10,.12); padding:0; }
   .sf { display:grid; gap:10px; padding:8px 0; border-bottom:1px dashed #efe4cf; } .sf label { display:grid; gap:4px; font-weight:600; font-size:.9rem; } .sf input { width:100%; box-sizing:border-box; } .sf-b { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .rol-matris{margin-top:8px;display:block;width:100%;box-sizing:border-box;} .rol-matris thead th,.rol-matris td.ay{white-space:nowrap;} .rol-matris td.ay{font-size:.72rem;} .rol-matris summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;} .rol-matris table{width:100%;border-collapse:collapse;font-size:.86rem;table-layout:fixed;} .rol-matris th,.rol-matris td{border-bottom:1px solid #eadfce;padding:6px 4px;text-align:center;overflow-wrap:break-word;} .rol-matris th[scope=row]{text-align:left;font-weight:600;width:46%;} .rol-matris td.ev{color:#2f7d32;font-weight:800;} .rol-matris td.hk{color:#9a8c7c;} .rol-matris td.ay{color:#8a5a00;font-size:.78rem;font-weight:700;}
   .toast { position:fixed; left:50%; bottom:90px; transform:translateX(-50%); background:#2b2116; color:#fff; padding:8px 16px; border-radius:99px; font-weight:700; pointer-events:none; opacity:0; transition:opacity .2s; }
   .toast.on { opacity:1; }
   .onz { font-size:.75rem; font-weight:800; color:#8a5a00; background:#fff0c2; border-radius:8px; padding:2px 8px; margin-left:6px; }
@@ -141,7 +142,13 @@
       }).join('') + ekip.davetler.map(function (d) { var kl = function (ad) { return '<div class="yt kilitli"><span>' + ad + '</span><label class="sw" title="Daveti kabul edince açılır"><input type="checkbox" disabled data-davet-kilit="1"><span></span></label></div>'; };
         return '<div class="uye-k"><div class="uye"><div class="ad"><b>' + esc(d.email) + '</b><small>Davet bekliyor · ' + R[d.role] + '</small></div></div>' + kl('Mali verileri görebilsin') + kl('Görev atayabilsin') + kl('Arılık/kovan düzenleyebilsin') + kl('Değişiklik kaydını görebilsin') + kl('Değişiklikleri geri alabilsin') + '<p class="sub" style="margin:2px 0 0;">Daveti kabul edince açılır.</p></div>'; }).join('') + '</div>' +
       (sahip ? '<div class="sat serbest"><input type="email" id="davetEp" placeholder="E-posta" style="flex:1;min-width:150px;"> ' + '<select id="davetRol"><option value="arici">Arıcı</option><option value="bakici">Bakıcı</option></select> <button type="button" class="btn" id="btnDavet" disabled>Davet et</button></div>' : '') +
-      '<p class="sub" style="margin-top:8px;">Arıcı: muayene, besleme, hasat, tartı ve taşınma kaydı girer, arılık ayarlarını düzenler. Bakıcı: görür; kendisine atanan görevi, gözlemi ve besleme kaydını girer. Yetkileri yalnızca Sahip değiştirir.</p>';
+      '<p class="sub" style="margin-top:8px;">Arıcı: muayene, besleme, hasat, tartı ve taşınma kaydı girer, arılık ayarlarını düzenler. Bakıcı: görür; kendisine atanan görevi, gözlemi ve besleme kaydını girer. Yetkileri yalnızca Sahip değiştirir.</p>' +
+      '<details class="rol-matris" id="rolMatris"><summary>Rol yetki tablosu</summary>' +
+      '<table aria-label="Rol yetki tablosu"><colgroup><col style="width:46%"><col><col><col></colgroup><thead><tr><th scope="col">Yetki</th><th scope="col">Sahip</th><th scope="col">Arıcı</th><th scope="col">Bakıcı</th></tr></thead><tbody>' +
+      [['Kayıtları ve kovanları görür', 1, 1, 1], ['Muayene, hasat, tartı kaydı girer', 1, 1, 0], ['Gözlem ve besleme kaydı girer', 1, 1, 1], ['Kendisine atanan görevi tamamlar', 1, 1, 1], ['Görev atar', 1, 'a', 0], ['Arılık/kovan düzenler', 1, 'a', 'a'], ['Mali verileri görür', 1, 'a', 'a'], ['Kayıt siler', 1, 0, 0], ['Ekip ve davetleri yönetir', 1, 0, 0]].map(function (r) {
+        var h = function (v) { return v === 1 ? '<td class="ev">✓</td>' : (v === 'a' ? '<td class="ay">Ayarla</td>' : '<td class="hk">—</td>'); };
+        return '<tr><th scope="row">' + r[0] + '</th>' + h(r[1]) + h(r[2]) + h(r[3]) + '</tr>';
+      }).join('') + '</tbody></table><p class="sub" style="margin:6px 0 0;">«Ayarla»: Sahip bu yetkiyi üye için açıp kapatabilir. Arıcı = Yardımcı, Bakıcı = İzleyici.</p></details>';
   }
   var KONU = [
     { id: 'hesap', ic: '👤', t: 'Hesap ve üyelik', d: function () { return hesap.email ? hesap.email + (hesap.onayli === false ? ' · onay bekliyor' : '') : 'Giriş yapılmadı'; },
@@ -224,7 +231,15 @@
       var set = function () { ekip.uyeler.forEach(function (x) { if (x.id === yu) { x[yk] = val; if (yk === 'geri' && val) x.kayit = true; if (yk === 'kayit' && !val) x.geri = false; } }); var es = yk === 'geri' && val ? 'kayit' : yk === 'kayit' && !val ? 'geri' : null; if (es) { var ei = document.querySelector('input[data-yetki="' + es + '"][data-uid="' + yu + '"]'); if (ei) ei.checked = es === 'kayit'; } kaydetToast('Kaydedildi'); };
       if (ekip.ornek || !window.SuperAriBulut) set(); else SuperAriBulut.setMemberPerm(aps[0] && aps[0].id, yu, yk, val).then(set, function (er) { t.checked = !val; kaydetToast('Değiştirilemedi: ' + ((er && er.message) || 'hata')); });
       return; }
-    var u = t.getAttribute('data-uye'); if (u && ekip) { if (!ekip.ornek && window.SuperAriBulut) SuperAriBulut.setMemberRole(aps[0] && aps[0].id, u, t.value); ekip.uyeler.forEach(function (x) { if (x.id === u) x.role = t.value; }); kaydet('_', Date.now()); }
+    var u = t.getAttribute('data-uye'); if (u && ekip) {
+      /* #152: rol ancak bulut kabul ederse değişmiş sayılır; hata olursa eski role dönülür */
+      var oncekiRol = (ekip.uyeler.filter(function (x) { return x.id === u; })[0] || {}).role, yeniRol = t.value, selRol = t;
+      var rolOldu = function () { ekip.uyeler.forEach(function (x) { if (x.id === u) x.role = yeniRol; }); kaydetToast('Rol güncellendi'); ciz();
+        var ns = document.querySelector('select[data-uye="' + u + '"]'); if (ns) ns.focus({ preventScroll: true }); };
+      if (ekip.ornek || !window.SuperAriBulut) { rolOldu(); return; }
+      selRol.disabled = true;
+      SuperAriBulut.setMemberRole(aps[0] && aps[0].id, u, yeniRol).then(rolOldu, function (er) { selRol.disabled = false; if (oncekiRol) selRol.value = oncekiRol; kaydetToast('Rol değiştirilemedi: ' + ((er && er.message) || 'hata'), 3200); });
+    }
   });
   document.addEventListener('click', function (e) {
     if (e.target.closest('#btnPbAc') && window.SuperAriPush) { pbYaz('Açılıyor…'); SuperAriPush.enable().then(function () { pbDurum(); }, function (er) { pbYaz((er && er.message) || 'Açılamadı.'); }); return; }

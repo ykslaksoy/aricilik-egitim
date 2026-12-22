@@ -516,6 +516,11 @@
     Object.keys(entries).forEach(function (k) {
       var e = entries[k]; seen[k] = 1; perTable[e.table] = (perTable[e.table] || 0) + 1;
       var sn = st.snap[k];
+      /* #152: yetki nedeniyle reddedilen değişiklik, içerik değişmedikçe yeniden sıraya alınmaz */
+      if (st.yetkiRed && st.yetkiRed[k] !== undefined) {
+        if (st.yetkiRed[k] === e.hash) { if (st.queue[k]) delete st.queue[k]; return; }
+        delete st.yetkiRed[k];
+      }
       if (sn && sn.h === e.hash) { if (st.queue[k] && !st.queue[k].del) delete st.queue[k]; return; }
       if (!st.queue[k] || st.queue[k].hash !== e.hash || st.queue[k].del) st.queue[k] = { t: e.table, at: now, hash: e.hash, fresh: !sn };
     });
@@ -525,6 +530,7 @@
       var sn = st.snap[k];
       if (sn.t === 'apiaries') return; /* arılık silme buluta gönderilmez (ekibi etkiler) */
       if (!perTable[sn.t] && snapPer[sn.t] > 20) return; /* güvenlik: depo toptan boşaldıysa silme gönderme */
+      if (st.yetkiRed && st.yetkiRed[k] === 'del') { if (st.queue[k]) delete st.queue[k]; return; }
       if (!st.queue[k] || !st.queue[k].del) st.queue[k] = { t: sn.t, at: now, del: true };
     });
   }
@@ -765,7 +771,14 @@
   }
 
   /* ---------------- gönderme ---------------- */
+  /* #152: RLS / yetki reddi mi? */
+  function yetkiHatasi(err) {
+    var m = String((err && (err.message || err.details || err.hint)) || ''), code = String((err && err.code) || '');
+    return code === '42501' || /row-level security|permission denied|yetki/i.test(m);
+  }
+  var yetkiAtlanan = [];
   function push(c, st, entries, F) {
+    yetkiAtlanan = [];
     var byTable = {};
     var ro = {}; Object.keys(st.roles || {}).forEach(function (u) { if (st.roles[u] === 'izleyici') ro[u] = 1; });
     Object.keys(st.queue).forEach(function (k) {
@@ -811,6 +824,28 @@
           return chunks.reduce(function (pp, ch) {
             return pp.then(function () {
               return c.from(t).upsert(ch.map(function (x) { return x.row; }), { onConflict: t === 'apiaries' ? 'id' : 'key' }).then(function (r) {
+                /* #152: toplu gönderim yetki (RLS) nedeniyle reddedilirse satır satır dene; yetkisiz satır
+                   sıradan düşer (sonraki çekmede buluttaki hâline döner), diğerleri gönderilir ve eşitleme kilitlenmez. */
+                if (r.error && yetkiHatasi(r.error)) {
+                  return ch.reduce(function (sq, x) {
+                    return sq.then(function () {
+                      return c.from(t).upsert([x.row], { onConflict: t === 'apiaries' ? 'id' : 'key' }).then(function (r1) {
+                        if (r1.error && yetkiHatasi(r1.error)) {
+                          yetkiAtlanan.push(x.k);
+                          st.yetkiRed = st.yetkiRed || {};
+                          st.yetkiRed[x.k] = x.del ? 'del' : ((st.queue[x.k] && st.queue[x.k].hash) || (x.e && x.e.hash) || 1);
+                          delete st.queue[x.k];
+                          return;
+                        }
+                        if (r1.error) throw r1.error;
+                        if (x.del) delete st.snap[x.k];
+                        else st.snap[x.k] = { h: x.e.hash, t: t, s: skeleton(x.e) };
+                        delete st.queue[x.k];
+                        pushed++;
+                      });
+                    });
+                  }, Promise.resolve());
+                }
                 if (r.error) throw r.error;
                 ch.forEach(function (x) {
                   if (x.del) delete st.snap[x.k];
@@ -1181,7 +1216,8 @@
   }
   function setMemberRole(localApiaryId, userId, role) {
     return apUuidOf(localApiaryId).then(function (u) {
-      return client().then(function (c) { return c.rpc('sa_set_member_role', { aid: u, uid: userId, new_role: normRole(role) }); });
+      /* #152: canlı DB'deki sa_set_member_role yalnız eski adları ('yardimci' | 'izleyici') kabul eder; tetikleyici sa_rol_esle bunları arici/bakici'ye çevirir */
+      return client().then(function (c) { return c.rpc('sa_set_member_role', { aid: u, uid: userId, new_role: normRole(role) === 'bakici' ? 'izleyici' : 'yardimci' }); });
     }).then(function (r) { if (r.error) throw (needsMigration(r.error) ? migErr() : r.error); return true; });
   }
   /** k164: üye yetkisi (yalnız Sahip; RLS/RPC zorunlu) — ad: 'mali' | 'gorev' | 'duzen' */
@@ -1198,7 +1234,10 @@
   function roleOf(localApiaryId) {
     var st = readJ(STATE_KEY, null); if (!st || !st.links || !st.roles) return null;
     var u = st.links[String(localApiaryId)]; var r = u && st.roles[u];
-    return r ? (r === 'uye' ? 'yardimci' : r) : null;
+    if (!r) return null;
+    if (r === 'uye' || r === 'arici') return 'yardimci';
+    if (r === 'bakici') return 'izleyici';
+    return r;
   }
   function cancelInvite(id) {
     return client().then(function (c) { return c.from('apiary_invites').delete().eq('id', id); }).then(function (r) { if (r.error) throw r.error; return true; });
