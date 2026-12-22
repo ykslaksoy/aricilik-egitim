@@ -422,6 +422,7 @@
       var files = []; st.steps.forEach(function (id) { (st.photos[id] || []).forEach(function (p) { files.push(p.file); }); });
       st.done = '✓ Kaydedildi: ' + (msgs.join(', ') || '—') + (nt ? ' · ' + nt + ' görev' : '') + (files.length ? ' · fotoğraflar kaydediliyor…' : '') + '.';
       try { global.dispatchEvent(new Event('superari-records-changed')); } catch (e) { /* ignore */ }
+      try { global.dispatchEvent(new CustomEvent('superari-muayene-saved', { detail: { hiveId: h.id } })); } catch (e) { /* ignore */ } /* #159 */
       if (typeof opts.onSaved === 'function') { try { opts.onSaved(); } catch (e) { /* ignore */ } }
       function finish(np) {
         if (files.length) st.done = st.done.replace(' · fotoğraflar kaydediliyor…', np ? ' · ' + np + ' fotoğraf' : ' · fotoğraflar kaydedilemedi');

@@ -17,6 +17,24 @@
     .by-next{font:inherit;font-size:1rem;font-weight:850;padding:.85rem 1rem;border-radius:14px;border:2px solid #69db7c;background:linear-gradient(180deg,#ebfbee,#d3f9d8);color:#1b5e20;cursor:pointer;width:100%;}
     .by-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.5rem;}
     .by-btn{font:inherit;font-size:.85rem;font-weight:800;padding:.6rem .7rem;border-radius:12px;border:1.5px solid #e0c56a;background:linear-gradient(180deg,#fff6df,#fff3bf);color:#5c4813;cursor:pointer;text-align:center;}
+    /* #159: kovanın açık görevleri — muayene bağlantısı (sabit yerleşim) */
+    .gt-card{margin-top:1rem;}
+    .gt-card h3{margin:0;font-size:1rem;color:#5c4813;display:flex;justify-content:space-between;gap:.5rem;}
+    .gt-card h3 small{font-weight:700;color:var(--muted);white-space:nowrap;}
+    .gt-list{list-style:none;margin:.5rem 0 0;padding:0;display:grid;gap:.4rem;}
+    .gt-list>li{border:1px solid var(--border);border-radius:12px;background:#fff;padding:.45rem .6rem;}
+    .gt-list>li.focus{border-color:#74c0fc;background:#f1f8ff;}
+    .gt-row{display:flex;align-items:flex-start;gap:.55rem;min-height:44px;cursor:pointer;font-weight:700;}
+    .gt-row input{width:22px;height:22px;flex:0 0 auto;margin:.15rem 0 0;accent-color:#2f9e44;}
+    .gt-row span{min-width:0;overflow-wrap:anywhere;}
+    .gt-row small{display:block;font-weight:600;color:var(--muted);font-size:.78rem;}
+    .gt-list>li.sel .gt-row span b{text-decoration:line-through;color:var(--muted);}
+    .gt-chk{list-style:none;margin:.3rem 0 0 1.9rem;padding:0;display:grid;gap:.15rem;font-size:.86rem;}
+    .gt-chk li{display:flex;gap:.45rem;align-items:flex-start;min-height:32px;}
+    .gt-chk input{width:20px;height:20px;flex:0 0 auto;accent-color:#2f9e44;}
+    .gt-chk li.done span{text-decoration:line-through;color:var(--muted);}
+    .gt-empty{margin:.4rem 0 0;color:var(--muted);font-size:.88rem;}
+    .gt-msg{margin:.4rem 0 0;min-height:1.2em;font-size:.85rem;font-weight:700;color:#2b8a3e;}
     .by-note{font-size:.8rem;margin:0;color:#8a4b00;background:#fff4e6;border:1px solid #ffd8a8;border-radius:10px;padding:.45rem .55rem;}
   </style>
 </head>
@@ -37,6 +55,13 @@
     <section class="card stack" style="margin-top:1rem;">
       <div id="byCard"></div>
     </section>
+    <!-- #159: bu kovanın açık görevleri; işaretlenenler muayene kaydedilince kapanır -->
+    <section class="card stack gt-card" id="gtCard" hidden>
+      <h3><span>📋 Bu kovanın açık görevleri</span><small id="gtCnt"></small></h3>
+      <ul class="gt-list" id="gtList"></ul>
+      <p class="gt-empty" id="gtHint">Muayenede yaptıklarınızı işaretleyin; Kolay muayeneyi kaydedince veya «Bu kovan tamam» deyince «Muayenede yapıldı» notuyla kapanır.</p>
+      <p class="gt-msg" id="gtMsg" role="status" aria-live="polite"></p>
+    </section>
     <section class="card stack by-actions" style="margin-top:1rem;">
       <button type="button" class="by-next" id="byNext">✓ Bu kovan tamam · Sıradaki kovan →</button>
       <div class="by-row">
@@ -53,6 +78,7 @@
   <script src="tarti-bakim-delta.js?v=koloni-285"></script>
   <script src="tarti-elle.js?v=koloni-285"></script>
   <script src="kovan-ara.js?v=koloni-285"></script>
+  <script src="gorev-sablon.js?v=koloni-285"></script>
   <script>
   (function () {
     var D = window.SuperAriDemo, P = window.SuperAriPlan;
@@ -84,11 +110,58 @@
       document.getElementById('byNext').textContent = nx ? '✓ Bu kovan tamam · Sıradaki: ' + nx.name + ' →' : '✓ Bu kovan tamam · Listeye dön';
     }
     P.renderHiveCard(document.getElementById('byCard'), h.id, { onChange: head, apiary: ap });
+    /* #159 görev ↔ muayene bağlantısı */
+    var GT = window.SuperAriGorevSablon, gtSel = {}, gtFocus = q.get('gorev') || '';
+    function escT(x) { return String(x == null ? '' : x).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+    function gtRender() {
+      if (!GT) return;
+      var card = document.getElementById('gtCard'), list = GT.openForHive(h.id);
+      card.hidden = false;
+      document.getElementById('gtCnt').textContent = list.length ? list.length + ' görev' : '';
+      document.getElementById('gtHint').hidden = !list.length;
+      var today = D.records.todayLocal();
+      document.getElementById('gtList').innerHTML = list.length ? list.map(function (t) {
+        var late = t.due && t.due < today, c = GT.checklistOf(t), p = GT.progress(t);
+        var meta = [t.due ? (late ? 'Gecikti · ' : '') + t.due.split('-').reverse().join('.') : '', c.length ? 'kontrol listesi ' + p.done + '/' + p.total : '', t.auto ? 'otomatik' : ''].filter(Boolean).join(' · ');
+        return '<li class="' + (gtSel[t.id] ? 'sel ' : '') + (String(t.id) === gtFocus ? 'focus' : '') + '"><label class="gt-row"><input type="checkbox" data-gt-task="' + escT(t.id) + '"' + (gtSel[t.id] ? ' checked' : '') + '>' +
+          '<span><b>' + escT(t.title) + '</b>' + (meta ? '<small>' + escT(meta) + '</small>' : '') + '</span></label>' +
+          (c.length ? '<ul class="gt-chk">' + c.map(function (x) {
+            return '<li class="' + (x.done ? 'done' : '') + '"><input type="checkbox" data-gt-cl="' + escT(t.id) + '" data-gt-item="' + escT(x.id) + '"' + (x.done ? ' checked' : '') + (t.manual ? '' : ' disabled') + ' aria-label="' + escT(x.t) + '"><span>' + escT(x.t) + '</span></li>';
+          }).join('') + '</ul>' : '') + '</li>';
+      }).join('') : '<li class="gt-empty" style="border:0;background:none;padding:0;">Bu kovanda açık görev yok.</li>';
+    }
+    function gtClose(src) {
+      if (!GT) return 0;
+      var ids = Object.keys(gtSel).filter(function (k) { return gtSel[k]; });
+      if (!ids.length) return 0;
+      var open = {}; GT.openForHive(h.id).forEach(function (t) { open[t.id] = 1; });
+      var n = GT.completeFromInspection(ids.filter(function (k) { return open[k]; }));
+      gtSel = {};
+      var m = document.getElementById('gtMsg'); if (m) m.textContent = n ? '✓ ' + n + ' görev «Muayenede yapıldı» olarak kapatıldı.' : '';
+      gtRender();
+      return n;
+    }
+    if (GT) {
+      document.getElementById('gtCard').addEventListener('change', function (e) {
+        var c = e.target; if (!c || !c.hasAttribute) return;
+        if (c.hasAttribute('data-gt-task')) { gtSel[c.getAttribute('data-gt-task')] = c.checked; var li = c.closest('li'); if (li) li.classList.toggle('sel', c.checked); }
+        else if (c.hasAttribute('data-gt-cl')) { GT.toggleItem(c.getAttribute('data-gt-cl'), c.getAttribute('data-gt-item'), c.checked); var l2 = c.closest('li'); if (l2) l2.classList.toggle('done', c.checked); }
+      });
+      /* Kolay / hızlı muayene kaydedilince işaretli görevler kapanır */
+      /* Kolay / hızlı muayene kaydedilince işaretli görevler kapanır (kolay-muayene.js «superari-muayene-saved» olayı gönderir) */
+      window.addEventListener('superari-muayene-saved', function (e) {
+        var d = e && e.detail; if (d && d.hiveId != null && String(d.hiveId) !== String(h.id)) return;
+        gtClose('muayene');
+      });
+      window.addEventListener('superari-records-changed', function () { if (!document.getElementById('gtCard').hidden) gtRender(); });
+      gtRender();
+    }
     head();
     /* QR / «Kaydet + Sıradaki kovan» ile gelindiyse Kolay muayene doğrudan açılır. */
     if (q.get('km') === '1' && P.openKolayMuayene) setTimeout(function () { P.openKolayMuayene(h.id, { apiary: ap, voice: q.get('ses') === '1' ? 'resume' : false, onChange: head, rerender: function () { P.renderHiveCard(document.getElementById('byCard'), h.id, { onChange: head, apiary: ap }); } }); }, 200);
     function go(x, km) { location.href = 'bakim-yap.html?id=' + encodeURIComponent(x.id) + '&apiary=' + encodeURIComponent(String(x.apiaryId) === ap ? ap : x.apiaryId) + (km ? '&km=1' : ''); }
     document.getElementById('byNext').addEventListener('click', function () {
+      gtClose('tamam');
       if (String(h.apiaryId) === ap) P.tourMarkDone(ap, h.id);
       var nx = P.tourNext(ap, h.id);
       if (nx) go(nx); else location.href = listHref;

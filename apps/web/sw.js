@@ -143,6 +143,7 @@ const SHELL = [
   "/giderler.html",
   "/giris.html",
   "/goc.html",
+  "/gorev-sablon.js",
   "/gorevler.html",
   "/harita-offline.js",
   "/hastalik-tahmin.js",
