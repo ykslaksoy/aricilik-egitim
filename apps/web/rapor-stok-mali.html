@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<link rel="stylesheet" href="sa-early.css?v=koloni-285">
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>SüperArı · Stok ve mali rapor</title>
+<link rel="stylesheet" href="rapor-common.css" />
+<style>
+  .sm-filters { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+  .sm-filters label { display: grid; gap: 4px; font-size: 12px; font-weight: 700; color: var(--muted); min-width: 0; }
+  .sm-filters select, .sm-filters input {
+    width: 100%; min-width: 0; height: 44px; border: 1px solid var(--card-border); border-radius: 10px;
+    padding: 8px 10px; font-size: 16px; font-weight: 600; color: var(--text); background: #fff; font-family: inherit;
+  }
+  .sm-filters .sm-wide { grid-column: 1 / -1; }
+  .sm-slot [hidden] { display: none !important; }
+  .sm-slot { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; min-height: 66px; align-content: start; }
+  .sm-slot > label { min-width: 0; }
+  .sm-slot > label.sm-wide, .sm-slot > #seasonWrap, .sm-slot > #monthWrap { grid-column: 1 / -1; }
+  .sm-period { grid-column: 1 / -1; min-height: 18px; font-size: 12px; color: var(--muted); font-weight: 600; }
+  .sm-kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .sm-kpi { background: #fff; border: 1px solid var(--card-border); border-radius: 12px; padding: 10px 12px; min-height: 74px; min-width: 0; }
+  .sm-kpi .k { font-size: 12px; color: var(--muted); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sm-kpi .v { margin-top: 4px; font-size: 18px; font-weight: 800; color: var(--text); min-height: 24px; overflow-wrap: anywhere; }
+  .sm-kpi .s { margin-top: 2px; font-size: 11px; color: var(--muted); min-height: 14px; }
+  .sm-kpi .v.yok { font-size: 15px; color: #9a9189; font-weight: 700; }
+  .sm-kpi .v.pos { color: #0b7a55; }
+  .sm-kpi .v.neg { color: #c92a2a; }
+  .sm-tbl { width: 100%; border-collapse: collapse; font-size: 12px; table-layout: fixed; }
+  .sm-tbl th, .sm-tbl td { text-align: left; padding: 7px 4px; border-bottom: 1px solid #eef0f2; vertical-align: top; overflow-wrap: anywhere; }
+  .sm-tbl th { color: var(--muted); font-size: 11px; }
+  .sm-tbl td.n, .sm-tbl th.n { text-align: right; white-space: nowrap; }
+  .sm-empty { font-size: 13px; color: var(--muted); padding: 6px 0; min-height: 30px; }
+  .sm-note { font-size: 11px; color: var(--muted); margin-top: 6px; line-height: 1.4; }
+  .sm-badge { display: inline-block; padding: 1px 7px; border-radius: 8px; font-size: 11px; font-weight: 700; }
+  .sm-badge.in { background: #e6fcf5; color: #0b7a55; }
+  .sm-badge.out { background: #fff4e6; color: #d9480f; }
+  .sm-more { margin-top: 8px; width: 100%; height: 40px; border-radius: 10px; border: 1px solid var(--card-border); background: #fff; font-weight: 700; font-size: 13px; color: var(--text); }
+  #printArea { display: none; }
+  @media print {
+    @page { size: A4; margin: 14mm; }
+    body { background: #fff; padding: 0; }
+    .phone { width: auto; height: auto; box-shadow: none; border-radius: 0; }
+    .screen { overflow: visible; padding: 0; }
+    .screen > *:not(#printArea) { display: none !important; }
+    .phone-notch, .status-bar, .tabbar, .home-indicator { display: none !important; }
+    #printArea { display: block; color: #000; font-size: 11px; }
+    #printArea h1 { font-size: 16px; margin: 0 0 4px; }
+    #printArea h2 { font-size: 13px; margin: 12px 0 4px; }
+    #printArea .pmeta { color: #444; margin: 0 0 8px; font-size: 10px; }
+    #printArea table { width: 100%; border-collapse: collapse; margin-bottom: 4px; }
+    #printArea th, #printArea td { text-align: left; padding: 3px 5px; border-bottom: 1px solid #ccc; vertical-align: top; }
+    #printArea th { border-bottom: 1.5px solid #000; }
+    #printArea td.n, #printArea th.n { text-align: right; }
+    #printArea tr { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<div class="phone" id="phone">
+  <div class="phone-notch"></div>
+  <div class="status-bar">
+    <span id="clock">9:41</span>
+    <div class="status-icons"><span>●●●</span><span>LTE</span><span>🔋</span></div>
+  </div>
+  <div class="screen">
+    <div class="brand-strip">Hardal Arıcılık</div>
+    <div class="page-head">
+      <div>
+        <h1>Stok ve mali rapor</h1>
+        <p id="pageSub">Stok hareketleri · gelir · gider · satış</p>
+      </div>
+      <div class="nav-chips">
+        <a class="back-chip" href="raporlar.html">← Raporlar</a>
+        <a class="back-chip" href="stok.html">Stok</a>
+      </div>
+    </div>
+    <div class="sm-filters" id="smFilters">
+      <label class="sm-wide">Dönem
+        <select id="kindSel">
+          <option value="season">Sezon</option>
+          <option value="month">Ay</option>
+          <option value="range">Tarih aralığı</option>
+          <option value="all">Tüm zamanlar</option>
+        </select>
+      </label>
+      <div class="sm-slot sm-wide" id="periodSlot">
+      <label id="seasonWrap">Sezon
+        <select id="seasonSel"></select>
+      </label>
+      <label id="monthWrap" class="sm-wide" hidden>Ay
+        <input type="month" id="monthInp" />
+      </label>
+      <label id="fromWrap" hidden>Başlangıç
+        <input type="date" id="fromInp" />
+      </label>
+      <label id="toWrap" hidden>Bitiş
+        <input type="date" id="toInp" />
+      </label>
+      </div>
+      <div class="sm-period" id="periodLbl" aria-live="polite"></div>
+    </div>
+
+    <section class="card-block">
+      <h2>Özet</h2>
+      <div class="sm-kpis" id="kpis"></div>
+    </section>
+
+    <section class="card-block">
+      <h2>Aylara göre</h2>
+      <div id="months"></div>
+    </section>
+
+    <section class="card-block">
+      <h2>Kategorilere göre gelir ve gider</h2>
+      <div id="cats"></div>
+    </section>
+
+    <section class="card-block">
+      <h2>Stok durumu (şu an)</h2>
+      <div id="stockNow"></div>
+      <p class="sm-note">Stok değeri yalnız sizin girdiğiniz veya alımda ödediğiniz birim fiyatla hesaplanır; fiyatı bilinmeyen kalemler değere katılmaz.</p>
+    </section>
+
+    <section class="card-block">
+      <h2>Stok hareketleri ve alımlar</h2>
+      <div id="moves"></div>
+    </section>
+
+    <div class="btn-row">
+      <button type="button" class="btn" id="btnCsv">CSV indir</button>
+      <button type="button" class="btn secondary" id="btnPrint">Yazdır / PDF kaydet</button>
+    </div>
+    <p class="hint" id="modeHint"></p>
+    <p class="hint">CSV telefonda oluşturulur (UTF-8, «;» ayraçlı — Türkçe Excel doğrudan açar). PDF için «Yazdır / PDF kaydet» › «PDF olarak kaydet» seçin.</p>
+    <div id="printArea"></div>
+  </div>
+<nav class="tabbar" aria-label="Alt menü">
+  </nav>
+  <div class="home-indicator"></div>
+</div>
+<script src="sensor-ham.js?v=koloni-285"></script>
+<script src="demo-data.js?v=koloni-296"></script>
+<script src="gider-store.js"></script>
+<script src="satis-store.js?v=koloni-285"></script>
+<script src="rapor-store.js?v=koloni-285"></script>
+<script src="stok-mali-rapor.js?v=satis-156"></script>
+<script>
+(function () {
+  var M = window.SuperAriStokMali;
+  if (!M) return;
+  var $ = function (id) { return document.getElementById(id); };
+  var kindSel = $('kindSel'), seasonSel = $('seasonSel'), monthInp = $('monthInp'), fromInp = $('fromInp'), toInp = $('toInp');
+  var cur = M.currentSeasonYear(), last = null, showAllMoves = false;
+  function pad(n) { return String(n).padStart(2, '0'); }
+  var now = new Date();
+  [cur + 1, cur, cur - 1, cur - 2].forEach(function (y) {
+    var o = document.createElement('option'); o.value = y; o.textContent = y + ' sezonu'; if (y === cur) o.selected = true; seasonSel.appendChild(o);
+  });
+  monthInp.value = now.getFullYear() + '-' + pad(now.getMonth() + 1);
+  fromInp.value = cur + '-05-01'; toInp.value = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate());
+  function esc(t) { return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function period() { return { kind: kindSel.value, year: Number(seasonSel.value) || cur, month: monthInp.value, from: fromInp.value, to: toInp.value }; }
+  function syncFields() {
+    var k = kindSel.value;
+    $('seasonWrap').hidden = k !== 'season';
+    $('monthWrap').hidden = k !== 'month';
+    $('fromWrap').hidden = k !== 'range';
+    $('toWrap').hidden = k !== 'range';
+  }
+  function money(n) { return n == null ? M.YOK : M.fmtMoney(n); }
+  function kpi(k, v, sub, cls) {
+    return '<div class="sm-kpi"><div class="k">' + esc(k) + '</div><div class="v' + (v == null ? ' yok' : (cls ? ' ' + cls : '')) + '">' + esc(v == null ? M.YOK : v) + '</div><div class="s">' + esc(sub || '') + '</div></div>';
+  }
+  function table(headers, rows, nums) {
+    if (!rows.length) return '<p class="sm-empty">' + M.YOK + '</p>';
+    var h = '<table class="sm-tbl"><thead><tr>' + headers.map(function (x, i) { return '<th' + (nums.indexOf(i) >= 0 ? ' class="n"' : '') + '>' + esc(x) + '</th>'; }).join('') + '</tr></thead><tbody>';
+    rows.forEach(function (r) { h += '<tr>' + r.map(function (c, i) { return '<td' + (nums.indexOf(i) >= 0 ? ' class="n"' : '') + '>' + (c && c.html ? c.html : esc(c)) + '</td>'; }).join('') + '</tr>'; });
+    return h + '</tbody></table>';
+  }
+  function render() {
+    syncFields();
+    var rep = M.build(period()); last = rep;
+    var F = rep.finance;
+    $('periodLbl').textContent = rep.period.label;
+    $('kpis').innerHTML =
+      kpi('Toplam gelir', F.income == null ? null : M.fmtMoney(F.income), F.incomeCount ? F.incomeCount + ' kayıt (satışlar dahil)' : '') +
+      kpi('Toplam gider', F.expense == null ? null : M.fmtMoney(F.expense), F.expenseCount ? F.expenseCount + ' kayıt' : '') +
+      kpi('Net kâr / zarar', F.net == null ? null : M.fmtMoney(F.net), F.net == null ? '' : (F.net >= 0 ? 'Kâr' : 'Zarar'), F.net == null ? '' : (F.net >= 0 ? 'pos' : 'neg')) +
+      kpi('Stok kalemi', rep.stock.itemCount ? String(rep.stock.itemCount) : null, rep.stock.itemCount ? 'Azalan: ' + rep.stock.lowCount : '') +
+      kpi('Bilinen stok değeri', rep.stock.value == null ? null : M.fmtMoney(rep.stock.value), rep.stock.itemCount ? rep.stock.valuedCount + ' fiyatlı · ' + rep.stock.unvaluedCount + ' fiyatsız' : '') +
+      kpi('Alım talebiyle ödenen', rep.buySummary.total == null ? null : M.fmtMoney(rep.buySummary.total), rep.buySummary.count ? rep.buySummary.paidCount + ' fiyatlı · ' + rep.buySummary.unpricedCount + ' fiyatsız' : '');
+
+    $('months').innerHTML = table(['Ay', 'Gelir', 'Gider', 'Net', 'Hareket'], rep.byMonth.map(function (m) {
+      return [m.label, money(m.income), money(m.expense), money(m.net), String(m.moves)];
+    }), [1, 2, 3, 4]);
+
+    var catRows = F.incomeByCategory.map(function (c) { return ['Gelir', c.label, M.fmtMoney(c.amount), String(c.count)]; })
+      .concat(F.expenseByCategory.map(function (c) { return ['Gider', c.label, M.fmtMoney(c.amount), String(c.count)]; }));
+    $('cats').innerHTML = table(['Tür', 'Kategori', 'Tutar', 'Kayıt'], catRows, [2, 3]);
+
+    $('stockNow').innerHTML = table(['Kategori', 'Kalem', 'Azalan', 'Değer'], rep.stock.byCategory.map(function (c) {
+      return [c.label, String(c.count), String(c.low), money(c.value)];
+    }), [1, 2, 3]);
+
+    var rows = rep.moves.map(function (m) {
+      return { d: m.date, r: [M.trDate(m.date), m.name, { html: '<span class="sm-badge ' + (m.dir === 'giris' ? 'in' : 'out') + '">' + (m.delta > 0 ? '+' : '−') + esc(M.fmtNum(Math.abs(m.delta))) + ' ' + esc(m.unit) + '</span>' }, m.reason] };
+    }).concat(rep.buys.map(function (b) {
+      return { d: b.date, r: [M.trDate(b.date), b.name + ' (alım)', { html: '<span class="sm-badge in">' + esc(M.fmtNum(b.qty)) + ' ' + esc(b.unit) + '</span>' }, b.cost == null ? 'Ödenen fiyat girilmedi' : 'Ödenen ' + M.fmtMoney(b.cost)] };
+    })).sort(function (a, b) { return String(b.d).localeCompare(String(a.d)); });
+    var shown = showAllMoves ? rows : rows.slice(0, 15);
+    var ms = rep.moveSummary;
+    $('moves').innerHTML = (ms.count ? '<p class="sm-note" style="margin:0 0 6px">' + ms.count + ' hareket · ' + ms.inCount + ' giriş · ' + ms.outCount + ' çıkış' +
+        (ms.byUnit.length ? ' · ' + ms.byUnit.map(function (u) { return '+' + M.fmtNum(u.in) + ' / −' + M.fmtNum(u.out) + ' ' + esc(u.unit); }).join(', ') : '') + '</p>' : '') +
+      table(['Tarih', 'Kalem', 'Miktar', 'Açıklama'], shown.map(function (x) { return x.r; }), []) +
+      (rows.length > 15 ? '<button type="button" class="sm-more" id="btnMore">' + (showAllMoves ? 'Daha az göster' : 'Tümünü göster (' + rows.length + ')') + '</button>' : '');
+    var bm = $('btnMore'); if (bm) bm.addEventListener('click', function () { showAllMoves = !showAllMoves; render(); });
+
+    $('modeHint').textContent = rep.live ? 'Canlı mod: yalnız sizin kayıtlarınız gösterilir.' : 'Demo mod: örnek veriler gösterilir; Canlı kayıtlarınızla karışmaz.';
+    renderPrint(rep, rows);
+  }
+  function renderPrint(rep, moveRows) {
+    var F = rep.finance, d = new Date();
+    function pt(headers, rows, nums) {
+      if (!rows.length) return '<p>' + M.YOK + '</p>';
+      return '<table><thead><tr>' + headers.map(function (x, i) { return '<th' + (nums.indexOf(i) >= 0 ? ' class="n"' : '') + '>' + esc(x) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+        rows.map(function (r) { return '<tr>' + r.map(function (c, i) { return '<td' + (nums.indexOf(i) >= 0 ? ' class="n"' : '') + '>' + esc(c) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>';
+    }
+    $('printArea').innerHTML = '<h1>Stok ve mali rapor</h1><p class="pmeta">Hardal Arıcılık · ' + esc(rep.mode) + ' veri · ' + esc(rep.period.label) + ' · oluşturma ' +
+      d.toLocaleDateString('tr-TR') + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + '</p>' +
+      '<h2>Özet</h2>' + pt(['Kalem', 'Değer'], [
+        ['Toplam gelir', money(F.income)], ['Toplam gider', money(F.expense)], ['Net kâr / zarar', money(F.net)],
+        ['Stok kalemi (şu an)', rep.stock.itemCount ? String(rep.stock.itemCount) : M.YOK], ['Azalan stok kalemi', rep.stock.itemCount ? String(rep.stock.lowCount) : M.YOK],
+        ['Bilinen stok değeri', money(rep.stock.value)], ['Stok hareketi', rep.moveSummary.count ? String(rep.moveSummary.count) : M.YOK], ['Alım talebiyle ödenen', money(rep.buySummary.total)]
+      ], [1]) +
+      '<h2>Aylara göre</h2>' + pt(['Ay', 'Gelir', 'Gider', 'Net', 'Hareket'], rep.byMonth.map(function (m) { return [m.label, money(m.income), money(m.expense), money(m.net), String(m.moves)]; }), [1, 2, 3, 4]) +
+      '<h2>Kategorilere göre gelir</h2>' + pt(['Kategori', 'Tutar', 'Kayıt'], F.incomeByCategory.map(function (c) { return [c.label, M.fmtMoney(c.amount), String(c.count)]; }), [1, 2]) +
+      '<h2>Kategorilere göre gider</h2>' + pt(['Kategori', 'Tutar', 'Kayıt'], F.expenseByCategory.map(function (c) { return [c.label, M.fmtMoney(c.amount), String(c.count)]; }), [1, 2]) +
+      '<h2>Stok durumu (şu an)</h2>' + pt(['Kategori', 'Kalem', 'Azalan', 'Değer'], rep.stock.byCategory.map(function (c) { return [c.label, String(c.count), String(c.low), money(c.value)]; }), [1, 2, 3]) +
+      '<h2>Stok hareketleri ve alımlar</h2>' + pt(['Tarih', 'Kalem', 'Miktar', 'Açıklama'], rep.moves.map(function (m) { return [M.trDate(m.date), m.name, (m.delta > 0 ? '+' : '−') + M.fmtNum(Math.abs(m.delta)) + ' ' + m.unit, m.reason]; })
+        .concat(rep.buys.map(function (b) { return [M.trDate(b.date), b.name + ' (alım)', M.fmtNum(b.qty) + ' ' + b.unit, b.cost == null ? 'Ödenen fiyat girilmedi' : 'Ödenen ' + M.fmtMoney(b.cost)]; })), []);
+  }
+  [kindSel, seasonSel, monthInp, fromInp, toInp].forEach(function (el) { el.addEventListener('change', function () { showAllMoves = false; render(); }); });
+  $('btnCsv').addEventListener('click', function () { if (last) M.downloadCsv(last); });
+  $('btnPrint').addEventListener('click', function () { window.print(); });
+  window.addEventListener('storage', render);
+  document.addEventListener('superari-records-changed', render);
+  render();
+})();
+</script>
+<script>
+(function () {
+  var el = document.getElementById('clock');
+  if (!el) return;
+  function tick() { var d = new Date(); el.textContent = d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0'); }
+  tick(); setInterval(tick, 30000);
+})();
+</script>
+<script src="yetki.js?v=koloni-285"></script>
+<script src="nav.js?v=koloni-285"></script>
+<script src="pwa.js?v=koloni-285"></script>
+</body>
+</html>
