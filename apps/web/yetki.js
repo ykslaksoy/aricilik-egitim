@@ -2,7 +2,7 @@
 (function (global) {
   'use strict';
   var KEY = 'superari.yetki.v1';
-  var MALI_SAYFA = ['satis.html', 'rapor-kar-zarar.html', 'rapor-bal.html', 'giderler.html', 'rapor-donem.html', 'rapor-export.html'];
+  var MALI_SAYFA = ['satis.html', 'rapor-kar-zarar.html', 'rapor-bal.html', 'giderler.html', 'rapor-donem.html', 'rapor-export.html', 'rapor-stok-mali.html'];
   var VARS = { owner: { mali: true, gorev: true, duzen: true }, arici: { mali: true, gorev: true, duzen: true }, bakici: { mali: false, gorev: false, duzen: true } };
   var ROL_AD = { owner: 'Sahip', arici: 'Arıcı', bakici: 'Bakıcı' };
   function oku() { try { return JSON.parse(localStorage.getItem(KEY) || 'null') || {}; } catch (e) { return {}; } }
