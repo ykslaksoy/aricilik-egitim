@@ -169,6 +169,7 @@ const SHELL = [
   "/kolay-muayene.js",
   "/koloni-ek.html",
   "/koloni-ek.js",
+  "/ana-havuz.js",
   "/koloni-islem.html",
   "/koloni.js",
   "/nektar-endeks.js",

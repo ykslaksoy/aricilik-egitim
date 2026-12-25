@@ -209,7 +209,9 @@
       '<label class="f">Not (isteğe bağlı)<input name="note" maxlength="300"></label>' +
       '<p class="ke-mut">Takvim 1 günlük larvaya göredir: 0. gün aşılama · 5. gün hücreler kapanır · 10. gün çiftleşme kutusuna taşı · 11–12. gün ana çıkışı · 16–20. gün uçuş kontrolü · 21–28. gün yumurtlama kontrolü. Tarihli adımlar Görevler’e otomatik eklenir.</p>' +
       '<button type="submit" class="ke-btn ok">Larva transferini kaydet</button><p class="ke-msg" hidden></p></form></section>';
+    html += '<div id="ahRoot"></div>'; /* #153/#146 ana arı havuzu + çiftleştirme kutuları (ana-havuz.js) */
     root.innerHTML = html;
+    if (global.SuperAriAnaHavuz && global.SuperAriAnaHavuz.mount) global.SuperAriAnaHavuz.mount(root.querySelector('#ahRoot'), ap);
     if (global.SuperAriCiftlesmeUcus && global.SuperAriCiftlesmeUcus.mountLarva) global.SuperAriCiftlesmeUcus.mountLarva(root, ap);
     var f = root.querySelector('#keForm form');
     f.addEventListener('submit', function (e) {
