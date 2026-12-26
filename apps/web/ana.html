@@ -1073,6 +1073,7 @@
 <script src="bakim-plan.js?v=koloni-285"></script>
 <script src="ana-ipucu.js?v=koloni-285"></script>
 <script src="logos/hardal-bees.js"></script>
+<script src="pano-duzen.js?v=koloni-285"></script>
 <script>
 (function () {
   if (location.search.indexOf('shot=1') !== -1) {
@@ -2228,6 +2229,8 @@
       '</article>'
     );
   }).join('');
+  /* #145: kayıtlı pano düzeni ilk boyamadan önce uygulanır (kayma yok) */
+  try { if (window.SuperAriPanoDuzen) window.SuperAriPanoDuzen.baslat(); } catch (ePd) { /* pano düzeni yoksa varsayılan */ }
 
   // Tile → real routes (yakında sheet only when no page exists)
   (function wireTileClicks() {

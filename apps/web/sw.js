@@ -205,6 +205,7 @@ const SHELL = [
   "/paylasim.html",
   "/panels.css",
   "/panels.js",
+  "/pano-duzen.js",
   "/petek-tarama.css",
   "/petek-tarama.html",
   "/petek-tarama.js",
