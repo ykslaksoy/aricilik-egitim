@@ -289,8 +289,11 @@
         };
         if (global.SuperAriKovanAra && global.SuperAriKovanAra.openScanner) { go(); return; }
         var sc = document.createElement('script'), cur = document.querySelector('script[src*="nav.js"]'), mv = cur && /[?&]v=([^&]+)/.exec(cur.src);
-        sc.src = 'kovan-ara.js' + (mv ? '?v=' + mv[1] : ''); sc.onload = go; sc.onerror = function () { global.alert && global.alert('QR okuyucu yüklenemedi. Sayfayı yenileyip tekrar deneyin.'); };
-        document.head.appendChild(sc);
+        /* #154: derin bağlantı çözümleyici (nfc.js) önce yüklenir; yüklenemezse eski çözümleme sürer. */
+        var loadAra = function () { var sc = document.createElement('script'); sc.src = 'kovan-ara.js' + (mv ? '?v=' + mv[1] : ''); sc.onload = go; sc.onerror = function () { global.alert && global.alert('QR okuyucu yüklenemedi. Sayfayı yenileyip tekrar deneyin.'); }; document.head.appendChild(sc); };
+        if (global.SuperAriNfc) { loadAra(); return; }
+        var sn = document.createElement('script'); sn.src = 'nfc.js' + (mv ? '?v=' + mv[1] : ''); sn.onload = loadAra; sn.onerror = loadAra;
+        document.head.appendChild(sn); return;
       }
     });
   }

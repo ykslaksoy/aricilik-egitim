@@ -62,7 +62,7 @@
       <p class="muted" id="qeInfo" style="margin:0;font-size:.82rem;"></p>
       <label style="font-size:.82rem;display:flex;gap:.4rem;align-items:center;font-weight:700;"><input type="checkbox" id="qeOnly" style="width:auto;margin:0;" /> Yalnız yenilenmesi gereken etiketler (ana yılı değişen)</label>
       <div class="note" style="margin:0;">Etiketteki renk, ana arının doğum yılı rengidir (1/6 beyaz, 2/7 sarı, 3/8 kırmızı, 4/9 yeşil, 5/0 mavi); yıl ve renk adı yazıyla da basılır, siyah-beyaz yazıcıda da okunur. «Yazdır» basılan etiketlerin ana yılını kaydeder; ana değişince kovan detayında «Etiketi yenile» uyarısı çıkar.</div>
-      <div class="note" style="margin:0;">QR kodları bu cihazda üretilir (dış servis yok). Her etiket <b>kovan.html?id=…</b> adresine gider; SüperArı’daki «QR okut» veya telefonun kamerası ile açılır. Suya dayanıklı etiket kâğıdı veya laminasyon önerilir.</div>
+      <div class="note" style="margin:0;">QR kodları bu cihazda üretilir (dış servis yok). Her etiket <b>kovan.html?id=…&amp;apiary=…</b> adresine gider; SüperArı’daki «QR okut» veya telefonun kamerası ile açılır. Suya dayanıklı etiket kâğıdı veya laminasyon önerilir.</div>
     </section>
     <div class="qe-grid" id="qeGrid"></div>
   </main>
@@ -70,6 +70,7 @@
 <script src="demo-data.js?v=koloni-296"></script>
   <script src="vendor/qrcode.js"></script>
   <script src="koloni.js?v=koloni-296"></script>
+  <script src="nfc.js?v=koloni-285"></script>
   <script>
   (function () {
     var D = window.SuperAriDemo, K = window.SuperAriKoloni;
@@ -104,7 +105,7 @@
       shown = hs;
       document.getElementById('qeInfo').textContent = hs.length + ' kovan etiketi · ' + (a ? a.name : '') + (needs.length ? ' · ' + needs.length + ' etiket yenilenmeli' : '');
       document.getElementById('qeGrid').innerHTML = hs.map(function (h) {
-        var url = base + 'kovan.html?id=' + encodeURIComponent(h.id);
+        var url = window.SuperAriNfc ? window.SuperAriNfc.buildHiveUrl(h) : base + 'kovan.html?id=' + encodeURIComponent(h.id) + (h.apiaryId != null && h.apiaryId !== '' ? '&apiary=' + encodeURIComponent(h.apiaryId) : '');
         var col = D.colony && D.colony.queenColor ? D.colony.queenColor(h.queenYear) : null;
         var st = K.labelStatus(h);
         var band = col ? '<div class="qe-band" style="background:' + col.hex + ';color:' + textColor(col.hex) + ';">Ana ' + esc(h.queenYear) + ' · ' + esc(col.name.toLocaleUpperCase('tr')) + '</div>'

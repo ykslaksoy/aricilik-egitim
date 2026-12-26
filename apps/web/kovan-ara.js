@@ -179,6 +179,10 @@
 
   /* ---- QR okut ---- */
   function parseHiveFromText(text, hives) {
+    /* #154: derin bağlantı çözümleme nfc.js'te (tam adres, göreli yol, id + apiary, düz kimlik). */
+    var N = global.SuperAriNfc;
+    if (N && N.resolveHive) { var r = N.resolveHive(text, hives); parseHiveFromText.last = r; return r.hive; }
+    parseHiveFromText.last = null;
     var t = String(text || '').trim();
     var id = null;
     try {
@@ -277,7 +281,8 @@
       if (raw == null) return false;
       var h = parseHiveFromText(raw, hives);
       if (h) { close(); if (typeof opts.onHive === 'function') opts.onHive(h); else showFound(h); return true; }
-      msg('Bu QR bir SüperArı kovanına ait değil: ' + String(raw).slice(0, 80));
+      var last = parseHiveFromText.last;
+      msg(last && last.message ? last.message : 'Bu QR bir SüperArı kovanına ait değil: ' + String(raw).slice(0, 80));
       return false;
     }
     var photoBtn = '<label class="ka-btn" style="position:relative;overflow:hidden;cursor:pointer;">📷 Fotoğrafla okut<input type="file" accept="image/*" capture="environment" data-qr-photo style="position:absolute;inset:0;opacity:0;width:100%;height:100%;font-size:0;cursor:pointer;" aria-label="QR kodunun fotoğrafını çek"></label>';
