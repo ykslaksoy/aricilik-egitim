@@ -58,7 +58,11 @@
             <button type="button" class="toggle" data-toggle-password="reg-password">Göster</button>
           </div>
         </label>
-        <p class="auth-lead muted" style="margin:0;font-size:.82rem;line-height:1.45;">Kayıt olarak <a href="sartlar.html" style="color:#2b6cb0;font-weight:700;">Kullanım Şartları</a>'nı kabul edersiniz.</p>
+        <label class="kayit-onay" for="kayitOnay" style="display:flex;gap:.55rem;align-items:flex-start;font-size:.86rem;font-weight:600;line-height:1.4;background:#fff;border:1px solid #e9d8a6;border-radius:12px;padding:.65rem .7rem;cursor:pointer;">
+          <input type="checkbox" id="kayitOnay" name="sartlarOnay" value="1" required style="width:1.25rem;height:1.25rem;min-width:1.25rem;margin:.05rem 0 0;flex:none;padding:0;" />
+          <span><a href="sartlar.html" target="_blank" rel="noopener" style="color:#2b6cb0;font-weight:700;">Kullanım Şartları, Gizlilik ve KVKK Aydınlatma Metni</a>'ni okudum, kabul ediyorum</span>
+        </label>
+        <p class="auth-lead muted" id="kayitOnayUyari" role="alert" style="margin:0;min-height:1.2em;font-size:.8rem;line-height:1.45;color:#b42318;"></p>
         <button class="btn" type="submit">Devam · Doğrulama</button>
       </form>
       <div class="auth-footer-links">
@@ -68,6 +72,20 @@
       </div>
     </section>
   </div>
+  <script>
+    /* Kayıt onayı: kutu işaretlenmeden form gönderilmez (panels.js submit dinleyicisinden önce, yakalama aşamasında). */
+    (function () {
+      var form = document.getElementById('kayit-form'), chk = document.getElementById('kayitOnay'), uyari = document.getElementById('kayitOnayUyari');
+      if (!form || !chk) return;
+      form.addEventListener('submit', function (e) {
+        if (chk.checked) { uyari.textContent = ''; return; }
+        e.preventDefault(); e.stopImmediatePropagation();
+        uyari.textContent = 'Devam etmek için Kullanım Şartları, Gizlilik ve KVKK Aydınlatma Metni\'ni onaylayın.';
+        try { chk.focus({ preventScroll: true }); } catch (x) { /* ignore */ }
+      }, true);
+      chk.addEventListener('change', function () { if (chk.checked) uyari.textContent = ''; });
+    })();
+  </script>
   <script src="admin-notify.js"></script>
   <script src="panels.js"></script>
   <script>

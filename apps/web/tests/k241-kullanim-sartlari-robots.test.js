@@ -1,4 +1,4 @@
-/* k241: Kullanım şartları (2026-10-20) ve robots.txt AI tarayıcı engeli */
+/* k241: Kullanım şartları (2026-12-27 güncellemesi) ve robots.txt AI tarayıcı engeli */
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
@@ -9,8 +9,8 @@ const sartlar = rd('sartlar.html');
 const sartlarJs = rd('sartlar.js');
 const robots = rd('robots.txt');
 
-assert.match(sartlarJs, /VERSION = '2026-10-20'/);
-assert.ok(sartlar.includes('Yürürlük tarihi:</b> 20 Ekim 2026'));
+assert.match(sartlarJs, /VERSION = '2026-12-27'/);
+assert.ok(sartlar.includes('Yürürlük tarihi:</b> 27 Aralık 2026'));
 assert.ok(/yazılı izin olmadan/.test(sartlar) && /AI agent/.test(sartlar));
 assert.ok(/harvest edemezsiniz/.test(sartlar));
 assert.ok(/tersine mühendislik/.test(sartlar) && /benchmark/.test(sartlar));
@@ -19,7 +19,7 @@ assert.ok(/Türkiye Cumhuriyeti kanunları/.test(sartlar) && /Türkiye mahkemele
 assert.ok(sartlar.includes('ykslaksoy@gmail.com'));
 
 const kayit = rd('kayit.html');
-assert.ok(/Kayıt olarak.*Kullanım Şartları/.test(kayit));
+assert.ok(/id="kayitOnay"[^>]*required/.test(kayit) && /Kullanım Şartları, Gizlilik ve KVKK Aydınlatma Metni/.test(kayit), 'kayıt onay kutusu');
 
 const bots = [
   'GPTBot',
