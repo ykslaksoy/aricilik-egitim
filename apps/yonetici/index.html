@@ -150,6 +150,15 @@
   var t = setInterval(function () { go(); if (done) clearInterval(t); }, 500);
 })();
 </script>
+<script>/* Satış abonelik (önizleme): Paketler ve Talepler bölümü — panel açıldıktan sonra eklenir */
+(function () {
+  var done = false;
+  var t = setInterval(function () {
+    var p = document.getElementById('panel'); if (done || !p || p.hidden) return; done = true; clearInterval(t);
+    var sc = document.createElement('script'); sc.src = 'paketler-panel.js?v=abonelik-1'; document.body.appendChild(sc);
+  }, 500);
+})();
+</script>
 <script src="ana-sayfa.js?v=yon-ana-1"></script>
 </body>
 </html>
