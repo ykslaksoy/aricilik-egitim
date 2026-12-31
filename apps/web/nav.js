@@ -845,7 +845,7 @@
     'gorevler.html': { t: 'Görev ekle', click: '#ksGorevEkle' },
     'saglik.html': { t: 'Sağlık muayenesi başlat', href: 'bakim-akis.html' },
     'uyarilar.html?ogul': { t: 'Oğul kaydı', quick: 'Oğul durumu kaydı' },
-    'uyarilar.html': { t: 'Açık uyarıları gör', scroll: '#filterChips' },
+    'uyarilar.html': { t: 'Açık uyarıları gör', scroll: '#alert-list' },
     'cihazlar.html': { t: 'Cihaz ekle', quick: 'Cihaz ekle' },
     'stok.html': { t: 'Alım', click: '.ks-end-chip[href="#stAps"]', scroll: '#stAps' },
     'bakim-plan.html': { t: 'Plan oluştur', click: '#bpReset' },

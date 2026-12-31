@@ -9,7 +9,9 @@
     '.sg-m{display:block;min-height:1.3em;line-height:1.3em;font-size:.82rem;color:#b42318;margin:2px 0 0}';
   (document.head || document.documentElement).appendChild(st);
   function giydir(i) {
-    if (i.__sg) return; i.__sg = 1;
+    if (i.__sg) return;
+    if (i.id && document.querySelector('[data-toggle-password="' + i.id + '"]')) { i.__sg = 1; return; }
+    i.__sg = 1;
     var k = document.createElement('span'); k.className = 'sg-k'; i.parentNode.insertBefore(k, i); k.appendChild(i);
     var b = document.createElement('button'); b.type = 'button'; b.className = 'sg-b'; b.setAttribute('aria-label', 'Şifreyi göster'); b.innerHTML = GOZ; k.appendChild(b);
     b.addEventListener('click', function () { var ac = i.type === 'password'; i.type = ac ? 'text' : 'password'; b.setAttribute('aria-label', ac ? 'Şifreyi gizle' : 'Şifreyi göster'); b.innerHTML = ac ? KAPALI : GOZ; });
