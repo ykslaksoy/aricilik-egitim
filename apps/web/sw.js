@@ -18,6 +18,7 @@ const SHELL = [
   "/admin.css",
   "/admin.html",
   "/admin.js",
+  "/abonelik.js",
   "/agac.js",
   "/ana-hive-tiles.css",
   "/ana-ipucu.js",

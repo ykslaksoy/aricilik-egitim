@@ -9,8 +9,8 @@ const sartlar = rd('sartlar.html');
 const sartlarJs = rd('sartlar.js');
 const robots = rd('robots.txt');
 
-assert.match(sartlarJs, /VERSION = '2026-12-27'/);
-assert.ok(sartlar.includes('Yürürlük tarihi:</b> 27 Aralık 2026'));
+assert.match(sartlarJs, /VERSION = '2026-12-31'/);
+assert.ok(sartlar.includes('Yürürlük tarihi:</b> 31 Aralık 2026'));
 assert.ok(/yazılı izin olmadan/.test(sartlar) && /AI agent/.test(sartlar));
 assert.ok(/harvest edemezsiniz/.test(sartlar));
 assert.ok(/tersine mühendislik/.test(sartlar) && /benchmark/.test(sartlar));

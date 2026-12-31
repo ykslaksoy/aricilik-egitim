@@ -7,7 +7,7 @@ const rd = (p) => fs.readFileSync(W + p, 'utf8');
 /* ---- sartlar.html ---- */
 const sartlar = rd('sartlar.html');
 assert.ok(!sartlar.includes('ücretsiz bir arıcılık uygulaması'), 'eski «ücretsiz» ifadesi kaldırılmalı');
-assert.ok(sartlar.includes('Yürürlük tarihi:</b> 27 Aralık 2026'), 'yürürlük tarihi');
+assert.ok(sartlar.includes('Yürürlük tarihi:</b> 31 Aralık 2026'), 'yürürlük tarihi');
 ['id="paketler"', 'Paketler, Deneme ve Aktivasyon Koşulları', 'id="iade"', 'İptal ve İade (Cayma) İlkeleri',
  'Ücretsiz Deneme', 'Yazılım Paketi', 'Yazılım + Donanım Paketi', 'manuel aktivasyon',
  '7499 sayılı Kanun', 'KVKK m.9', '[Tebligat adresi: canlı ücretli satış öncesi eklenecek]',
@@ -16,7 +16,7 @@ assert.ok(!/\d[\d.,]*\s*(TL|₺)|₺\s*\d/i.test(sartlar), 'sartlar.html uydurma
 assert.ok(!/(vergi\s*(no|kimlik)|VKN)\s*[:：]?\s*\d/i.test(sartlar), 'vergi no uydurulmamalı');
 
 const sartlarJs = rd('sartlar.js');
-assert.match(sartlarJs, /VERSION = '2026-12-27'/);
+assert.match(sartlarJs, /VERSION = '2026-12-31'/);
 
 /* ---- kayit.html onay kutusu ---- */
 const kayit = rd('kayit.html');
