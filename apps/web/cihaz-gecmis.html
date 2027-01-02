@@ -6,11 +6,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>SüperArı · Cihaz geçmişi</title>
 <link rel="stylesheet" href="rapor-common.css" />
+<style id="input16-rapor">.filters select, .filters input { width: 100%; border: 1px solid var(--card-border); border-radius: 10px; padding: 7.25px 10px; font-size: 16px; font-weight: 600; color: var(--text); background: #fff; font-family: inherit; }.form-grid input, .form-grid select, .form-grid textarea { width: 100%; border: 1px solid var(--card-border); border-radius: 10px; padding: 7.25px 10px; font-size: 16px; font-weight: 600; color: var(--text); background: #fff; font-family: inherit; }</style>
 <link rel="stylesheet" href="kapsam.css?v=koloni-299" />
 <link rel="stylesheet" href="bk-kabuk.css?v=koloni-299" />
 <style>
   .cg-filtre { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 10px; align-items: center; }
-  .cg-filtre select, .cg-filtre input { font: inherit; font-size: 13px; font-weight: 700; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--card-border); background: #fff; max-width: 100%; }
+  .cg-filtre select, .cg-filtre input { font: inherit; font-size: 16px; font-weight: 700; padding: 6.25px 10px; border-radius: 10px; border: 1px solid var(--card-border); background: #fff; max-width: 100%; }
+  @media (max-width: 500px) {
+    .cg-filtre { display: grid; grid-template-columns: minmax(0,111fr) minmax(0,214fr); }
+    .cg-filtre #fHive { grid-column: 1; justify-self: start; }
+    .cg-filtre #fTur, .cg-filtre #fAp { width: 100%; box-sizing: border-box; }
+  }
   .cg-note { font-size: 12px; font-weight: 650; color: var(--muted); line-height: 1.4; margin: 0 0 10px; }
   .cg-note a { color: var(--brown); font-weight: 800; }
 </style>

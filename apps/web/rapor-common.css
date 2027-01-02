@@ -132,7 +132,7 @@ body {
 }
 .filters select, .filters input {
   width: 100%; border: 1px solid var(--card-border); border-radius: 10px;
-  padding: 9px 10px; font-size: 13px; font-weight: 600; color: var(--text);
+  padding: 7.25px 10px; font-size: 16px; font-weight: 600; color: var(--text);
   background: #fff; font-family: inherit;
 }
 .btn-row { display: grid; gap: 8px; margin-bottom: 12px; }
@@ -219,7 +219,7 @@ body {
 }
 .form-grid input, .form-grid select, .form-grid textarea {
   width: 100%; border: 1px solid var(--card-border); border-radius: 10px;
-  padding: 9px 10px; font-size: 13px; font-weight: 600; color: var(--text);
+  padding: 7.25px 10px; font-size: 16px; font-weight: 600; color: var(--text);
   background: #fff; font-family: inherit;
 }
 .form-grid textarea { min-height: 64px; resize: vertical; font-weight: 500; }

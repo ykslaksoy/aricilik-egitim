@@ -13,9 +13,10 @@
     .hb-code summary{cursor:pointer;font-size:.8rem;font-weight:700;color:#5c4813;padding:.2rem 0;}
     .hb-code form{margin-top:.4rem;}
     .hb-form label{display:grid;gap:.2rem;font-size:.78rem;font-weight:700;color:#5c4813;min-width:0;}
-    .hb-form input{font:inherit;font-size:.95rem;padding:.6rem .65rem;border-radius:10px;border:1px solid var(--border);background:#fff;min-width:0;width:100%;box-sizing:border-box;}
-    .hb-form select,[data-linkout] input{font:inherit;font-size:.9rem;padding:.55rem .6rem;border-radius:10px;border:1px solid var(--border);background:#fff;min-width:0;width:100%;box-sizing:border-box;}
-    select.hb-small{padding:.28rem .35rem;width:auto;}
+    .hb-form input{font:inherit;font-size:16px;padding:9.1px .65rem;border-radius:10px;border:1px solid var(--border);background:#fff;min-width:0;width:100%;box-sizing:border-box;}
+    .hb-form select,[data-linkout] input{font:inherit;font-size:16px;padding:.5rem .6rem;border-radius:10px;border:1px solid var(--border);background:#fff;min-width:0;width:100%;box-sizing:border-box;}
+    select.hb-small{font-size:16px;padding:.15rem .35rem;width:auto;}
+    [data-linkout] input{padding-top:6.8px;padding-bottom:6.8px;}
     .hb-row{display:flex;flex-wrap:wrap;gap:.45rem;align-items:center;}
     .hb-msg{margin:0;font-size:.84rem;line-height:1.4;overflow-wrap:anywhere;}
     .hb-msg.err{color:#c92a2a;font-weight:700;}
@@ -42,6 +43,8 @@
   .yd-t td.n{text-align:right;white-space:nowrap;}
   .hb-or{display:flex;align-items:center;gap:.5rem;color:#868e96;font-size:.78rem;margin:.2rem 0;}
   .hb-or::before,.hb-or::after{content:'';flex:1;height:1px;background:#e9ecef;}
+  /* iPhone Safari odaklanınca yakınlaştırmasın: tüm yazı alanları en az 16px */
+  html body input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):not([type=hidden]):not([type=color]), html body select, html body textarea {font-size:16px!important;}
 </style>
 </head>
 <body data-tabbar="fixed">
@@ -528,7 +531,7 @@
         var R = B.ROLES || {};
         var text = 'SüperArı’da «' + name + '» arılığına ' + (R[r.role] || 'Yardımcı') + ' olarak davetlisiniz. Bağlantıyı açıp giriş yapın ve «Daveti kabul et»e dokunun: ' + r.url;
         var out = box.querySelector('[data-linkout]'); out.hidden = false;
-        out.innerHTML = '<input readonly value="' + esc(r.url) + '" aria-label="Davet bağlantısı" style="font-size:.78rem;">' +
+        out.innerHTML = '<input readonly value="' + esc(r.url) + '" aria-label="Davet bağlantısı" style="font-size:16px;">' +
           '<div class="hb-row" style="gap:.3rem;flex-wrap:wrap;"><button type="button" class="hb-small" data-copy="' + esc(r.url) + '">Kopyala</button>' +
           '<a class="hb-small" style="text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(text) + '">WhatsApp ile gönder</a>' +
           (navigator.share ? '<button type="button" class="hb-small" data-share>Paylaş…</button>' : '') + '</div>';
